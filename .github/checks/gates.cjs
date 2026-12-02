@@ -119,10 +119,22 @@ async function checkGates() {
     assert.equal(await names.first().inputValue(), 'Änderung im ersten Tab');
     assert(await comparison.isVisible());
 
-    await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error')));
+    await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', {
+      error: new SyntaxError("Unexpected token '{'"),
+    })));
+    assert.equal(await page.locator('#runtime-error').isVisible(), false);
+    assert(await comparison.isVisible());
+    assert.deepEqual(errors, [], 'An interaction reported browser errors.');
+
+    await page.evaluate(() => {
+      document.querySelector('#comparison-dates').replaceChildren = () => {
+        throw new Error('Simulated planning failure');
+      };
+      document.querySelector('#start').dispatchEvent(new Event('change'));
+    });
     assert(await page.locator('#runtime-error').isVisible());
     assert.equal(await comparison.isVisible(), false);
-    assert.deepEqual(errors, [], 'An interaction reported browser errors.');
+    assert(errors.some(error => error.includes('Simulated planning failure')));
     console.log('Gate rendering, comparison, timeline, tab synchronization, and error handling verified.');
   } finally {
     await browser.close();
