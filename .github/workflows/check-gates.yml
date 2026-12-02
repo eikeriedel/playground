@@ -1,0 +1,21 @@
+name: Quality Gate checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  browser-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NODE_PATH: ${{ runner.temp }}/gate-check/node_modules
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/gate-check" --no-audit --no-fund playwright@1.62.1
+      - run: node "$NODE_PATH/playwright/cli.js" install --with-deps chromium
+      - run: node .github/checks/gates.cjs
