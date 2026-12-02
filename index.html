@@ -34,6 +34,9 @@
 <section class="panel"><div class="overview"><div><label for="start">Startdatum der Prognose</label><input id="start" type="date" min="0001-01-01" max="9999-12-31"><div class="sub">Standard: Monatsanfang. Einzelne Tage sind frei wählbar.</div></div><div class="metric"><div class="caption">Voraussichtlicher Abschluss</div><div class="value" id="finish">–</div><div class="sub" id="totalDays">Alle acht Quality Gates</div></div><div class="metric"><div class="caption">Eingestellte Gesamtdauer</div><div class="value" id="months">38 Monate</div><div class="sub" id="fixedCount">Keine festen Termine</div></div></div><div class="timeline" id="timeline" aria-hidden="true"></div></section>
 <div id="notice" class="notice" role="status" hidden></div>
 <section aria-labelledby="completion-title"><h2 id="completion-title">Wann ist welches Quality Gate fertig?</h2><p>Alle Abschlusstermine auf einen Blick. Änderungen unten werden hier direkt übernommen.</p><div class="completions" id="completions" aria-live="polite"></div></section>
+<div class="section-head"><h2>Quality Gates und Termine anpassen</h2><button id="resetAll" type="button">Standardwerte wiederherstellen</button></div>
+<div class="columns" aria-hidden="true"><span>Quality Gate / Bezeichnung</span><span>Dauer · Monate</span><span>Startdatum</span><span>Fertig am / Datum ändern</span><span>Berechnung</span></div>
+<div id="phases"></div>
 <section class="panel comparison" aria-labelledby="comparison-title">
   <h2 id="comparison-title">Planungsvergleich</h2>
   <p id="comparison-help">Halte die aktuelle Planung als Vorher fest, bevor du Termine änderst.</p>
@@ -47,9 +50,6 @@
     </table>
   </div>
 </section>
-<div class="section-head"><h2>Quality Gates und Termine anpassen</h2><button id="resetAll" type="button">Standardwerte wiederherstellen</button></div>
-<div class="columns" aria-hidden="true"><span>Quality Gate / Bezeichnung</span><span>Dauer · Monate</span><span>Startdatum</span><span>Fertig am / Datum ändern</span><span>Berechnung</span></div>
-<div id="phases"></div>
 <details class="rules"><summary>So wird gerechnet</summary><ul><li>Standardmäßig beginnt die Prognose am Monatsersten. Automatische Endtermine der Quality Gates liegen am Monatsletzten; das nächste Quality Gate beginnt am Folgetag, also normalerweise am Monatsersten.</li><li>Die Dauer zählt Kalendermonate einschließlich des Startmonats. Beispiel: 3 Monate ab 01.01. enden am 31.03.; bei manuellem Start am 15.01. ebenfalls am 31.03.</li><li>Im Kalender kannst du jeden einzelnen Tag auswählen. Ein manuelles Enddatum bleibt als fester Termin bestehen und darf auch mitten im Monat liegen. Das nächste Quality Gate beginnt dann direkt am Folgetag, ohne Lücke.</li><li>Nach einem manuellen Termin liegt das nächste automatisch berechnete Ende wieder am Monatsletzten. Weitere feste Endtermine bleiben erhalten.</li><li>„Monatsanfang“ bzw. „Monatsende“ wählt den ersten bzw. letzten Tag des angezeigten Monats. „Automatisch“ oder „Termin zurücksetzen“ entfernt einen festen Endtermin und berechnet ihn wieder aus der Monatsdauer.</li><li>Die ursprüngliche Monatsdauer bleibt als Vergleich erhalten. Abweichungen fester Termine werden in Kalendertagen angezeigt. Ein Enddatum vor dem Beginn des Quality Gates wird als Konflikt markiert.</li><li>Es wird nichts gespeichert oder übertragen. Beim Neuladen gelten wieder die Standardwerte und der erste Tag des aktuellen Monats.</li></ul></details>
 <p class="foot">Lokal & offline · keine Speicherung · keine Installation</p>
 <noscript><p>Bitte JavaScript im Browser aktivieren, damit die Termine berechnet werden können.</p></noscript>
