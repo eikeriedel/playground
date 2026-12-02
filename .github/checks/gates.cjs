@@ -27,7 +27,8 @@ async function checkGates() {
 
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
@@ -69,6 +70,8 @@ async function checkGates() {
     await saveComparison.click({ timeout: 5000 });
     assert(await comparison.isVisible());
     assert.equal(await comparisonRows.count(), expectedNames.length + 1);
+    const firstSegment = page.locator('#timeline span').first();
+    const originalSegmentDays = await firstSegment.evaluate(segment => Number(segment.style.flexGrow));
     const originalEnd = await total.locator('time').first().getAttribute('datetime');
     const originalFirstGate = await firstGate.locator('time').first().getAttribute('datetime');
     assert.equal(await total.locator('td').last().textContent(), 'unverändert');
@@ -82,6 +85,9 @@ async function checkGates() {
     }, fixedDate);
     await names.first().fill('Gespeichertes Gate', { timeout: 5000 });
     assert.equal(await firstGate.locator('td').last().textContent(), '32 Tage später');
+    assert.equal(await firstSegment.evaluate(segment => Number(segment.style.flexGrow)), originalSegmentDays + 32);
+    assert(await firstSegment.evaluate(segment => segment.classList.contains('fixed')));
+
     assert.match(await comparisonRows.nth(2).locator('td').last().textContent(), /später$/);
     assert.match(await total.locator('td').last().textContent(), /später$/);
 
@@ -102,8 +108,22 @@ async function checkGates() {
     await saveComparison.click({ timeout: 5000 });
     assert.equal(await total.locator('td').last().textContent(), 'unverändert');
     assert.equal(await firstGate.locator('td').last().textContent(), 'unverändert');
+    const otherTab = await context.newPage();
+    await otherTab.route(url, route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }));
+    await otherTab.goto(url);
+    await names.first().fill('Änderung im ersten Tab');
+    await otherTab.waitForFunction(() => document.querySelector('.phase input.name').value === 'Änderung im ersten Tab');
+    await otherTab.locator('#m1').fill('8');
+    await page.waitForFunction(() => document.querySelector('#m1').value === '8');
+    await page.reload();
+    assert.equal(await names.first().inputValue(), 'Änderung im ersten Tab');
+    assert(await comparison.isVisible());
+
+    await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error')));
+    assert(await page.locator('#runtime-error').isVisible());
+    assert.equal(await comparison.isVisible(), false);
     assert.deepEqual(errors, [], 'An interaction reported browser errors.');
-    console.log('Gate rendering, renaming, reset, comparison, and persistence verified.');
+    console.log('Gate rendering, comparison, timeline, tab synchronization, and error handling verified.');
   } finally {
     await browser.close();
   }
