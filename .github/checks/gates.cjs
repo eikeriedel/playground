@@ -54,8 +54,56 @@ async function checkGates() {
     assert.equal(await titles.first().textContent(), 'Testname');
     await page.locator('#resetAll').click({ timeout: 5000 });
     assert.deepEqual(await titles.allTextContents(), expectedNames);
+    const saveComparison = page.locator('#saveComparison');
+    const comparison = page.locator('#comparison-results');
+    const comparisonRows = page.locator('#comparison-dates tr');
+    const total = page.locator('#comparison-total tr');
+    const firstGate = comparisonRows.nth(1);
+    const firstDuration = page.locator('#m0');
+
+    assert.equal(await comparison.isVisible(), false);
+    await page.locator('#start').evaluate(input => {
+      input.value = '2027-01-15';
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await saveComparison.click({ timeout: 5000 });
+    assert(await comparison.isVisible());
+    assert.equal(await comparisonRows.count(), expectedNames.length + 1);
+    const originalEnd = await total.locator('time').first().getAttribute('datetime');
+    const originalFirstGate = await firstGate.locator('time').first().getAttribute('datetime');
+    assert.equal(await total.locator('td').last().textContent(), 'unverändert');
+
+    const firstEnd = new Date(originalFirstGate + 'T00:00:00Z');
+    firstEnd.setUTCDate(firstEnd.getUTCDate() + 32);
+    const fixedDate = firstEnd.toISOString().slice(0, 10);
+    await page.locator('#e0').evaluate((input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }, fixedDate);
+    await names.first().fill('Gespeichertes Gate', { timeout: 5000 });
+    assert.equal(await firstGate.locator('td').last().textContent(), '32 Tage später');
+    assert.match(await comparisonRows.nth(2).locator('td').last().textContent(), /später$/);
+    assert.match(await total.locator('td').last().textContent(), /später$/);
+
+    await firstDuration.fill('', { timeout: 5000 });
+    assert.equal(await total.locator('td').last().textContent(), 'nicht berechenbar');
+    assert.equal(await total.locator('time').first().getAttribute('datetime'), originalEnd);
+    assert(await saveComparison.isDisabled());
+    await firstDuration.fill('7', { timeout: 5000 });
+
+    await page.reload();
+    assert.equal(await page.locator('#start').inputValue(), '2027-01-15');
+    assert.equal(await names.first().inputValue(), 'Gespeichertes Gate');
+    assert.equal(await firstDuration.inputValue(), '7');
+    assert.equal(await page.locator('#e0').inputValue(), fixedDate);
+    assert.equal(await total.locator('time').first().getAttribute('datetime'), originalEnd);
+    assert.equal(await firstGate.locator('td').last().textContent(), '32 Tage später');
+
+    await saveComparison.click({ timeout: 5000 });
+    assert.equal(await total.locator('td').last().textContent(), 'unverändert');
+    assert.equal(await firstGate.locator('td').last().textContent(), 'unverändert');
     assert.deepEqual(errors, [], 'An interaction reported browser errors.');
-    console.log('Eight gate names and dates, renaming, and reset verified.');
+    console.log('Gate rendering, renaming, reset, comparison, and persistence verified.');
   } finally {
     await browser.close();
   }
